@@ -1,20 +1,65 @@
+<div align="center">
+
+<a href="https://pipedm.com/agents?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_hero">
+  <img src="./assets/pipedm-mcp-hero.png" alt="PipeDM Remote MCP — 24/7 Social DM CRM for AI Agents" width="100%" />
+</a>
+
+<br />
+<br />
+
 # PipeDM Remote MCP (`pipedm-mcp`)
 
-24/7 PC-off Model Context Protocol (MCP) server and zero-dependency `npx` stdio bridge for **PipeDM**, the ban-safe multi-social DM sales pipeline CRM across **Instagram, LinkedIn (Messaging & Sales Navigator Inbox), WhatsApp Web, X (Twitter), Facebook Messenger, and TikTok**.
+**24/7 PC-off Model Context Protocol (MCP) server & zero-dependency `npx` stdio bridge for PipeDM.**  
+Connect **Claude, Cursor, OpenAI Codex, ChatGPT, OpenClaw, and n8n** to your multi-social DM sales pipeline across **Instagram, LinkedIn (Messaging & Sales Navigator), WhatsApp Web, X, Messenger, and TikTok**.
 
-- **Remote MCP Endpoint (Streamable HTTP):** `https://pipedm.com/mcp`
-- **OpenAPI 3.1 Spec (ChatGPT Custom GPTs / n8n):** `https://pipedm.com/api/v1/openapi.json`
-- **REST API Base:** `https://pipedm.com/api/v1`
-- **Scoped Key Generator & Mobile Draft Queue:** [`https://pipedm.com/app#agents`](https://pipedm.com/app#agents)
-- **Developer Docs & Interactive Setup:** [`https://pipedm.com/agents`](https://pipedm.com/agents)
+<p>
+  <a href="https://pipedm.com/agents?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_badge"><img src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-2554FF?style=flat-square" alt="MCP Streamable HTTP + stdio" /></a>
+  <a href="#11-mcp-tools-reference"><img src="https://img.shields.io/badge/Tools-11%20Tools%20%C2%B7%203%20Resources%20%C2%B7%203%20Prompts-141413?style=flat-square" alt="11 Tools, 3 Resources, 3 Prompts" /></a>
+  <a href="#human-in-the-loop-safety-guarantee"><img src="https://img.shields.io/badge/Safety-Zero%20Auto--DMs%20%C2%B7%20Human%20Send-0F766E?style=flat-square" alt="Zero Auto-DMs" /></a>
+  <a href="https://chromewebstore.google.com/detail/jdbfncbaiccpnijakheekckikajkndhg"><img src="https://img.shields.io/badge/Chrome-Web%20Store-4A4945?style=flat-square" alt="Chrome Web Store" /></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/haolhdmbdjblddhldmpmmpeacbohlkpj"><img src="https://img.shields.io/badge/Edge-Add--ons-4A4945?style=flat-square" alt="Microsoft Edge Add-ons" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-66645E?style=flat-square" alt="MIT License" /></a>
+</p>
+
+<p>
+  <a href="https://pipedm.com/app?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_sandbox"><strong>Try Live Sandbox (No Login)</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://pipedm.com/agents?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_docs"><strong>Interactive Setup Docs</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://youtu.be/_ZQBt116mk8"><strong>Watch 70s Demo</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://pipedm.com/api/v1/openapi.json"><strong>OpenAPI 3.1 Spec</strong></a>
+</p>
+
+</div>
 
 ---
 
-## Why PipeDM Remote MCP Works Even When Your PC Is Off
+## Live Endpoints
+
+| Surface | URL |
+| :--- | :--- |
+| **Remote MCP (Streamable HTTP)** | `https://pipedm.com/mcp` |
+| **Local Stdio Bridge (`npx`)** | `npx -y pipedm-mcp` *(Node.js 18+, zero npm dependencies)* |
+| **REST API Base** | `https://pipedm.com/api/v1` |
+| **OpenAPI 3.1 Spec (ChatGPT / n8n)** | `https://pipedm.com/api/v1/openapi.json` |
+| **Scoped Key Generator & Draft Queue** | [`https://pipedm.com/app#agents`](https://pipedm.com/app#agents) |
+
+---
+
+## How 24/7 PC-Off Agent Triage Works
 
 Most browser extensions stop working the moment your laptop lid closes. PipeDM syncs your passive 6-inbox browser sidebar to Cloudflare D1 in real time, exposing a 24/7 cloud Remote MCP server at `https://pipedm.com/mcp`.
 
-Your AI agents (Claude, Claude Code, Cursor, OpenAI Codex, ChatGPT Custom GPTs, OpenClaw, or scheduled n8n workflows) can run morning triage, detect hot Smart Tracked Link clicks, log private deal notes, update pipeline stages, mint `https://pipedm.com/r/...` tracked links, and queue personalized DM reply drafts while you sleep. When a draft is queued, PipeDM optionally pings your Slack, Discord, or Telegram with a 1-tap link to [`https://pipedm.com/app#agents`](https://pipedm.com/app#agents) so you can approve and send from your phone or desktop.
+```mermaid
+flowchart LR
+    A["6 Social DM Inboxes<br/>IG · LinkedIn & Sales Nav<br/>WA · X · FB · TikTok"] -->|Passive Sidebar Sync| B["PipeDM Cloud<br/>Cloudflare D1 + /mcp"]
+    B <-->|Streamable HTTP or npx stdio| C["AI Agents 24/7<br/>Claude · Cursor · Codex<br/>ChatGPT · OpenClaw · n8n"]
+    C -->|queue_dm_draft| D["403 Human-Only Gate<br/>Zero Auto-DMs"]
+    D -->|1-Tap Slack / Discord / Telegram Ping| E["You Review & Tap Send<br/>pipedm.com/app#agents"]
+```
+
+Your AI agents can run morning triage, detect hot Smart Tracked Link clicks, log private deal notes, update pipeline stages, mint `https://pipedm.com/r/...` tracked links, and queue personalized DM reply drafts while you sleep. When a draft is queued, PipeDM pings your Slack, Discord, or Telegram with a 1-tap link so you review and send manually from your phone or desktop.
 
 ---
 
@@ -219,6 +264,7 @@ Two production n8n workflow templates are bundled in `./n8n/`:
 
 - Developer Hub & Interactive Config Builder: [`https://pipedm.com/agents`](https://pipedm.com/agents)
 - Live Cloud Web App & Sandbox (No Login): [`https://pipedm.com/app`](https://pipedm.com/app)
+- 70s Product Demo Video: [`https://youtu.be/_ZQBt116mk8`](https://youtu.be/_ZQBt116mk8)
 - Machine-Readable Product Context: [`https://pipedm.com/llms.txt`](https://pipedm.com/llms.txt)
 - OpenAPI 3.1 Specification: [`https://pipedm.com/api/v1/openapi.json`](https://pipedm.com/api/v1/openapi.json)
 - Privacy Policy: [`https://pipedm.com/privacy`](https://pipedm.com/privacy)
