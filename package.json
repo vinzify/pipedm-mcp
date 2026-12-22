@@ -19,7 +19,7 @@
     "url": "https://github.com/vinzify/pipedm-mcp/issues"
   },
   "bin": {
-    "pipedm-mcp": "./bin/pipedm-mcp.mjs"
+    "pipedm-mcp": "bin/pipedm-mcp.mjs"
   },
   "files": [
     "bin/",
