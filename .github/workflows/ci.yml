@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax & manifest check
+        run: |
+          npm run check
+          node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); JSON.parse(require('fs').readFileSync('server.json','utf8')); JSON.parse(require('fs').readFileSync('glama.json','utf8'));"
+      - name: CLI help & version smoke test
+        run: |
+          node ./bin/pipedm-mcp.mjs --version
+          node ./bin/pipedm-mcp.mjs --help > /dev/null
