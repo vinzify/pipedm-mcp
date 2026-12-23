@@ -1,6 +1,8 @@
 <div align="center">
 
 [![PipeDM Remote MCP score on Glama](https://glama.ai/mcp/servers/vinzify/pipedm-mcp/badges/score.svg)](https://glama.ai/mcp/servers/vinzify/pipedm-mcp)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-vinzify-pipedm-mcp-51908a93/badge.svg)](https://www.tensorblock.co/mcp/servers/github-vinzify-pipedm-mcp-51908a93)
+
 <a href="https://pipedm.com/agents?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_hero">
   <img src="./assets/pipedm-mcp-hero.png" alt="PipeDM Remote MCP — 24/7 Social DM CRM for AI Agents" width="100%" />
 </a>
