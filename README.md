@@ -16,6 +16,7 @@
 Connect **Claude, Cursor, OpenAI Codex, ChatGPT, OpenClaw, and n8n** to your multi-social DM sales pipeline across **Instagram, LinkedIn (Messaging & Sales Navigator), WhatsApp Web, X, Messenger, and TikTok**.
 
 <p>
+  <a href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=PipeDM&connectorUrl=https%3A%2F%2Fpipedm.com%2Fmcp"><img src="https://img.shields.io/badge/Add_to-Claude-D97757?style=flat-square&logo=claude&logoColor=white" alt="Add PipeDM to Claude" /></a>
   <a href="https://pipedm.com/agents?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_badge"><img src="https://img.shields.io/badge/MCP-Streamable%20HTTP%20%2B%20stdio-2554FF?style=flat-square" alt="MCP Streamable HTTP + stdio" /></a>
   <a href="#11-mcp-tools-reference"><img src="https://img.shields.io/badge/Tools-11%20Tools%20%C2%B7%203%20Resources%20%C2%B7%203%20Prompts-141413?style=flat-square" alt="11 Tools, 3 Resources, 3 Prompts" /></a>
   <a href="#human-in-the-loop-safety-guarantee"><img src="https://img.shields.io/badge/Safety-Zero%20Auto--DMs%20%C2%B7%20Human%20Send-0F766E?style=flat-square" alt="Zero Auto-DMs" /></a>
