@@ -21,6 +21,7 @@ Connect **Claude, Cursor, OpenAI Codex, ChatGPT, OpenClaw, and n8n** to your mul
   <a href="#human-in-the-loop-safety-guarantee"><img src="https://img.shields.io/badge/Safety-Zero%20Auto--DMs%20%C2%B7%20Human%20Send-0F766E?style=flat-square" alt="Zero Auto-DMs" /></a>
   <a href="https://chromewebstore.google.com/detail/jdbfncbaiccpnijakheekckikajkndhg"><img src="https://img.shields.io/badge/Chrome-Web%20Store-4A4945?style=flat-square" alt="Chrome Web Store" /></a>
   <a href="https://microsoftedge.microsoft.com/addons/detail/haolhdmbdjblddhldmpmmpeacbohlkpj"><img src="https://img.shields.io/badge/Edge-Add--ons-4A4945?style=flat-square" alt="Microsoft Edge Add-ons" /></a>
+  <a href="https://mcpservers.org/servers/vinzify/pipedm-mcp"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" height="20" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-66645E?style=flat-square" alt="MIT License" /></a>
 </p>
 
