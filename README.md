@@ -1,6 +1,7 @@
 <div align="center">
 
 [![PipeDM Remote MCP score on Glama](https://glama.ai/mcp/servers/vinzify/pipedm-mcp/badges/score.svg)](https://glama.ai/mcp/servers/vinzify/pipedm-mcp)
+[![PipeDM Hosted Connector score on Glama](https://glama.ai/mcp/connectors/com.pipedm/pipe-dm-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.pipedm/pipe-dm-mcp)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-vinzify-pipedm-mcp-51908a93/badge.svg)](https://www.tensorblock.co/mcp/servers/github-vinzify-pipedm-mcp-51908a93)
 
 <a href="https://pipedm.com/agents?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_hero">
@@ -23,6 +24,8 @@ Connect **Claude, Cursor, OpenAI Codex, ChatGPT, OpenClaw, and n8n** to your mul
   <a href="https://chromewebstore.google.com/detail/jdbfncbaiccpnijakheekckikajkndhg"><img src="https://img.shields.io/badge/Chrome-Web%20Store-4A4945?style=flat-square" alt="Chrome Web Store" /></a>
   <a href="https://microsoftedge.microsoft.com/addons/detail/haolhdmbdjblddhldmpmmpeacbohlkpj"><img src="https://img.shields.io/badge/Edge-Add--ons-4A4945?style=flat-square" alt="Microsoft Edge Add-ons" /></a>
   <a href="https://mcpservers.org/servers/vinzify/pipedm-mcp"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" height="20" /></a>
+  <a href="https://github.com/Sagargupta16/awesome-mcp-servers"><img src="https://sagargupta.online/awesome-mcp-servers/badge.svg" alt="Listed in Awesome MCP Servers" height="20" /></a>
+  <a href="https://serverdex.io/server/io-github-vinzify-pipedm-mcp?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" alt="Listed on Serverdex" height="20" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-66645E?style=flat-square" alt="MIT License" /></a>
 </p>
 
