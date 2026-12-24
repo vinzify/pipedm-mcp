@@ -1,49 +1,255 @@
 {
-  "name": "Cal.com Booking to PipeDM Auto-Stage (Call Booked + Note)",
+  "name": "Cal.com Booking Lifecycle to PipeDM Social DM CRM with AI Pre-Call Brief & Slack Alerts",
   "nodes": [
     {
       "parameters": {
-        "content": "## Cal.com to PipeDM Auto-Stage\n\nAutomatically moves a prospect to **Call Booked** (`stage: \"booked\"`) in PipeDM when they schedule a Cal.com meeting, and appends a timestamped private note with meeting context.\n\n### Setup (60 seconds)\n1. Connect your Cal.com API credential on **Cal.com Booking Trigger**.\n2. Create a scoped `pdm_live_...` Agent API key at https://pipedm.com/app#agents with `leads:write` and `notes:write`.\n3. Set `PIPEDM_API_KEY` in n8n Environment Variables (or switch both HTTP Request nodes to an n8n HTTP Header Auth credential).\n\nTip: Add an optional custom question in Cal.com named `platform` or `handle` (e.g. `@maya.fitstudio`) to match existing Instagram, LinkedIn, WhatsApp, X, Messenger, or TikTok leads automatically.",
-        "height": 330,
-        "width": 440,
-        "color": 4
+        "content": "## Cal.com to PipeDM + AI Pre-Call Brief & Slack\n\n@[youtube](_ZQBt116mk8)\n\nTurns **BOOKING_CREATED**, **BOOKING_RESCHEDULED**, and **BOOKING_CANCELLED** events from Cal.com into a complete appointment-setting pipeline inside PipeDM (Instagram, LinkedIn, WhatsApp, X, Messenger, TikTok):\n- Upserts the lead stage & auto follow-up alarm (`-2h` pre-call or cancellation recovery)\n- Generates an **AI Pre-Call Lead Brief** + custom confirmation/rebook DM draft via OpenAI\n- Logs the full brief to the lead's PipeDM card & mints a bot-filtered Smart Link\n- Queues a **human-approved DM draft** (`403` send guard, closer presses Send)\n- Alerts your setter channel in Slack with the brief & review link\n\n### Setup (60 seconds)\n1. Connect **Cal.com**, **OpenAI**, and **Slack** credentials.\n2. Create a scoped `pdm_live_...` Agent API key at https://pipedm.com/app#agents (`leads:write`, `notes:write`, `links:write`, `drafts:write`) and add `PIPEDM_API_KEY` in n8n Environment Variables.\n3. Replace `REPLACE_WITH_SLACK_CHANNEL_ID` in the two Slack nodes with your setter/ops channel.\n4. Optional Cal.com form fields: `platform`, `handle`, `company`, `dealValue`, `prepDocUrl`.",
+        "height": 460,
+        "width": 640,
+        "color": 5
       },
       "id": "c2b8e1d2-2002-4b02-8d02-000000000001",
-      "name": "Setup Guide",
+      "name": "Overview & Video Walkthrough",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        80
+        60,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Trigger, Validate & Route\nListens for Cal.com bookings, reschedules, and cancellations, normalizes social handle/deal context, drops empty test pings, and routes by event type.",
+        "height": 340,
+        "width": 1020,
+        "color": 4
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000011",
+      "name": "Stage 1 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. PipeDM Stage & Auto Follow-Up Alarm\nStages the prospect (`booked` with `-2h` pre-call reminder, updated reschedule alarm, or `followup` cancellation recovery) and unifies lead context.",
+        "height": 760,
+        "width": 600,
+        "color": 6
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000012",
+      "name": "Stage 2 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. AI Pre-Call Lead Brief (OpenAI)\nSynthesizes Cal.com booking answers & prospect context into a structured pre-call setter brief, sharp discovery question, and low-pressure DM draft.",
+        "height": 540,
+        "width": 720,
+        "color": 2
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000031",
+      "name": "Stage 3 AI Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. PipeDM Note, Smart Link, Human Draft Queue & Slack Alert\nSaves the AI brief to PipeDM notes, mints a bot-filtered `pipedm.com/r/...` link when a prep/rebook URL exists, queues a human-approved DM draft, and pings Slack.",
+        "height": 580,
+        "width": 1720,
+        "color": 7
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000013",
+      "name": "Stage 4 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2520,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 5. Production Error Handling\nCatches execution failures, redacts `pdm_live_*` secrets, and posts a concise diagnostic alert to Slack.",
+        "height": 260,
+        "width": 760,
+        "color": 3
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000014",
+      "name": "Stage 5 Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2520,
+        900
       ]
     },
     {
       "parameters": {
         "events": [
-          "BOOKING_CREATED"
+          "BOOKING_CREATED",
+          "BOOKING_RESCHEDULED",
+          "BOOKING_CANCELLED"
         ],
         "version": 2
       },
       "id": "c2b8e1d2-2002-4b02-8d02-000000000002",
-      "name": "Cal.com Booking Trigger",
+      "name": "Cal.com Lifecycle Trigger",
       "type": "n8n-nodes-base.calTrigger",
       "typeVersion": 2,
       "position": [
-        240,
-        460
+        120,
+        660
       ]
     },
     {
       "parameters": {
-        "jsCode": "const raw = $input.first()?.json || {};\nconst payload = raw.payload || raw;\nconst attendee = (Array.isArray(payload.attendees) && payload.attendees[0]) || {};\nconst responses = payload.responses || {};\n\nconst readField = (key) => {\n  const v = responses[key];\n  if (v && typeof v === 'object' && 'value' in v) return String(v.value || '').trim();\n  return typeof v === 'string' ? v.trim() : '';\n};\n\nconst validPlatforms = ['instagram', 'linkedin', 'whatsapp', 'x', 'messenger', 'tiktok'];\nconst rawPlatform = (readField('platform') || payload.metadata?.platform || 'linkedin').toLowerCase();\nconst platform = validPlatforms.includes(rawPlatform) ? rawPlatform : 'linkedin';\n\nconst name = attendee.name || readField('name') || 'New Cal.com Prospect';\nconst email = attendee.email || readField('email') || '';\nconst handle = readField('handle') || readField('instagram') || readField('linkedin') || email;\nconst company = readField('company') || payload.metadata?.company || '';\nconst eventTitle = payload.title || payload.eventTitle || 'Discovery Call';\nconst startTime = payload.startTime || '';\nconst meetingUrl = payload.metadata?.videoCallUrl || payload.videoCallUrl || '';\nconst attendeeNotes = payload.additionalNotes || readField('notes') || '';\n\nconst noteParts = [\n  `Cal.com booked: ${eventTitle}`,\n  startTime ? `Start: ${startTime}` : '',\n  email ? `Email: ${email}` : '',\n  meetingUrl ? `Join: ${meetingUrl}` : '',\n  attendeeNotes ? `Notes: ${attendeeNotes}` : ''\n].filter(Boolean);\n\nreturn [\n  {\n    json: {\n      leadPayload: {\n        platform,\n        name,\n        handle,\n        company,\n        stage: 'booked',\n        followUpPreset: startTime || 'tomorrow_9am'\n      },\n      noteText: noteParts.join(' | ').slice(0, 950)\n    }\n  }\n];\n"
+        "jsCode": "const raw = $input.first()?.json || {};\nconst payload = raw.payload || raw;\nconst attendee = (Array.isArray(payload.attendees) && payload.attendees[0]) || {};\nconst responses = payload.responses || {};\n\nconst readField = (key) => {\n  const v = responses[key];\n  if (v && typeof v === 'object' && 'value' in v) return String(v.value || '').trim();\n  return typeof v === 'string' ? v.trim() : '';\n};\n\nconst rawEvent = String(raw.triggerEvent || raw.event || payload.triggerEvent || 'BOOKING_CREATED').trim().toUpperCase();\nconst supportedEvents = ['BOOKING_CREATED', 'BOOKING_RESCHEDULED', 'BOOKING_CANCELLED'];\nconst eventType = supportedEvents.includes(rawEvent) ? rawEvent : 'BOOKING_CREATED';\n\nconst validPlatforms = ['instagram', 'linkedin', 'whatsapp', 'x', 'messenger', 'tiktok'];\nconst rawPlatform = (readField('platform') || payload.metadata?.platform || 'linkedin').toLowerCase();\nconst platform = validPlatforms.includes(rawPlatform) ? rawPlatform : 'linkedin';\n\nconst name = String(attendee.name || readField('name') || '').trim();\nconst email = String(attendee.email || readField('email') || '').trim();\nconst handle = String(readField('handle') || readField('instagram') || readField('linkedin') || email || '').trim();\nconst company = String(readField('company') || payload.metadata?.company || '').trim();\nconst rawDealVal = readField('dealValue') || readField('budget') || payload.metadata?.dealValue || '';\nconst parsedDealVal = Number(String(rawDealVal).replace(/[^0-9.]/g, ''));\nconst dealValue = Number.isFinite(parsedDealVal) && parsedDealVal > 0 ? Math.round(parsedDealVal) : undefined;\n\nconst eventTitle = String(payload.title || payload.eventTitle || 'Discovery Call').trim();\nconst startTime = String(payload.startTime || '').trim();\nconst startMs = startTime ? Date.parse(startTime) : NaN;\nconst now = Date.now();\nconst preCallReminderMs = Number.isFinite(startMs) && startMs > now\n  ? Math.max(now + 15 * 60 * 1000, startMs - 2 * 60 * 60 * 1000)\n  : null;\n\nconst meetingUrl = String(payload.metadata?.videoCallUrl || payload.videoCallUrl || '').trim();\nconst prepDocUrl = String(readField('prepDocUrl') || payload.metadata?.prepDocUrl || '').trim();\nconst rebookUrl = String(\n  readField('rebookUrl') ||\n  payload.metadata?.rebookUrl ||\n  payload.rescheduleUrl ||\n  (payload.uid ? `https://cal.com/reschedule/${encodeURIComponent(payload.uid)}` : '')\n).trim();\n\nconst attendeeNotes = String(payload.additionalNotes || readField('notes') || '').trim();\nconst rescheduleReason = String(payload.rescheduleReason || '').trim();\nconst cancellationReason = String(payload.cancellationReason || '').trim();\nconst firstName = (name || 'there').split(/\\s+/)[0];\nconst isHttps = (u) => /^https:\\/\\//i.test(String(u || ''));\n\nconst isValid = Boolean(name || handle || email);\nconst safeName = name || handle || email || 'New Cal.com Prospect';\nconst shortStart = startTime ? startTime.replace('T', ' ').slice(0, 16) + ' UTC' : 'the scheduled slot';\n\nlet trackableUrl = '';\nlet trackableLabel = '';\nlet noteParts = [];\nlet fallbackDraft = '';\nlet draftReason = '';\nlet suggestedStage = 'booked';\nlet suggestedFollowUpPreset = 'tomorrow_9am';\nlet tags = ['cal.com'];\n\nif (eventType === 'BOOKING_CREATED') {\n  tags.push('call-booked');\n  if (isHttps(prepDocUrl)) {\n    trackableUrl = prepDocUrl;\n    trackableLabel = 'Call Prep Brief';\n  } else if (isHttps(meetingUrl)) {\n    trackableUrl = meetingUrl;\n    trackableLabel = 'Discovery Call Link';\n  }\n  noteParts = [\n    `Cal.com booked: ${eventTitle}`,\n    startTime ? `Start: ${shortStart}` : '',\n    email ? `Email: ${email}` : '',\n    meetingUrl ? `Join: ${meetingUrl}` : '',\n    attendeeNotes ? `Attendee notes: ${attendeeNotes}` : ''\n  ];\n  fallbackDraft = `Hey ${firstName}, got your ${eventTitle} on the calendar for ${shortStart}. Looking forward to chatting{link_clause}`;\n  draftReason = `New Cal.com booking (${eventTitle})`;\n  suggestedStage = 'booked';\n  suggestedFollowUpPreset = 'tomorrow_9am';\n} else if (eventType === 'BOOKING_RESCHEDULED') {\n  tags.push('rescheduled');\n  if (isHttps(meetingUrl)) {\n    trackableUrl = meetingUrl;\n    trackableLabel = 'Updated Call Link';\n  }\n  noteParts = [\n    `Cal.com rescheduled: ${eventTitle}`,\n    startTime ? `New time: ${shortStart}` : '',\n    rescheduleReason ? `Reason: ${rescheduleReason}` : '',\n    meetingUrl ? `Join: ${meetingUrl}` : ''\n  ];\n  fallbackDraft = `Hey ${firstName}, saw you moved our ${eventTitle} to ${shortStart}. All good on my end, see you then{link_clause}`;\n  draftReason = `Cal.com booking rescheduled to ${shortStart}`;\n  suggestedStage = 'booked';\n  suggestedFollowUpPreset = 'tomorrow_9am';\n} else {\n  tags.push('cancelled-recovery');\n  if (isHttps(rebookUrl)) {\n    trackableUrl = rebookUrl;\n    trackableLabel = 'Rebook Discovery Call';\n  }\n  noteParts = [\n    `Cal.com cancelled: ${eventTitle}`,\n    startTime ? `Original slot: ${shortStart}` : '',\n    cancellationReason ? `Reason: ${cancellationReason}` : '',\n    email ? `Email: ${email}` : ''\n  ];\n  fallbackDraft = `Hey ${firstName}, saw our ${eventTitle} got cancelled. No rush at all, want to grab another slot next week{link_clause}`;\n  draftReason = cancellationReason\n    ? `Cancelled Cal.com call (${cancellationReason.slice(0, 80)})`\n    : `Cancelled Cal.com call (${eventTitle})`;\n  suggestedStage = 'followup';\n  suggestedFollowUpPreset = '+2d';\n}\n\nconst baseLead = {\n  platform,\n  name: safeName,\n  handle: handle || safeName,\n  company,\n  tags,\n  sourcePostTitle: `Cal.com: ${eventTitle}`.slice(0, 140)\n};\nif (dealValue !== undefined) baseLead.dealValue = dealValue;\n\nconst bookedLeadPayload = {\n  ...baseLead,\n  stage: 'booked',\n  ...(preCallReminderMs ? { followUpAt: preCallReminderMs } : { followUpPreset: 'tomorrow_9am' }),\n  followUpLabel: 'Pre-call prep (-2h)'\n};\n\nconst rescheduledLeadPayload = {\n  ...baseLead,\n  stage: 'booked',\n  ...(preCallReminderMs ? { followUpAt: preCallReminderMs } : { followUpPreset: 'tomorrow_9am' }),\n  followUpLabel: 'Rescheduled call (-2h)'\n};\n\nconst cancelledLeadPayload = {\n  ...baseLead,\n  stage: 'followup',\n  followUpPreset: 'tomorrow_9am',\n  followUpLabel: 'Cancelled call recovery'\n};\n\nconst baseNoteText = noteParts.filter(Boolean).join(' | ').slice(0, 520);\n\nreturn [\n  {\n    json: {\n      isValid,\n      eventType,\n      platform,\n      name: safeName,\n      firstName,\n      email,\n      handle: handle || safeName,\n      company,\n      dealValue: dealValue || 0,\n      eventTitle,\n      shortStart,\n      attendeeNotes,\n      rescheduleReason,\n      cancellationReason,\n      bookedLeadPayload,\n      rescheduledLeadPayload,\n      cancelledLeadPayload,\n      baseNoteText,\n      trackableUrl,\n      trackableLabel,\n      fallbackDraft,\n      draftReason,\n      suggestedStage,\n      suggestedFollowUpPreset\n    }\n  }\n];\n"
       },
       "id": "c2b8e1d2-2002-4b02-8d02-000000000003",
-      "name": "Normalize Booking to PipeDM Lead",
+      "name": "Validate & Normalize Booking",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        490,
-        460
+        360,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid-booking",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000015",
+      "name": "Is Valid Booking Payload?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        600,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-created",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "BOOKING_CREATED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Booked"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-rescheduled",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "BOOKING_RESCHEDULED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rescheduled"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-cancelled",
+                    "leftValue": "={{ $json.eventType }}",
+                    "rightValue": "BOOKING_CANCELLED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cancelled"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000016",
+      "name": "Route by Booking Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        840,
+        660
       ]
     },
     {
@@ -65,65 +271,24 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.leadPayload) }}",
+        "jsonBody": "={{ JSON.stringify($json.bookedLeadPayload) }}",
         "options": {
           "timeout": 15000
         }
       },
       "id": "c2b8e1d2-2002-4b02-8d02-000000000004",
-      "name": "Upsert Lead as Booked",
+      "name": "Upsert Lead as Call Booked",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        740,
-        460
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "cond-note-text",
-              "leftValue": "={{ $('Normalize Booking to PipeDM Lead').item.json.noteText }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty"
-              }
-            },
-            {
-              "id": "cond-lead-id",
-              "leftValue": "={{ $json.lead?.id }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "c2b8e1d2-2002-4b02-8d02-000000000005",
-      "name": "Has Booking Context Note?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [
-        980,
-        460
+        1180,
+        420
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://pipedm.com/api/v1/leads/{{ encodeURIComponent($json.lead.id) }}/notes",
+        "url": "https://pipedm.com/api/v1/leads",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -139,65 +304,595 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: $('Normalize Booking to PipeDM Lead').item.json.noteText }) }}",
+        "jsonBody": "={{ JSON.stringify($json.rescheduledLeadPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000017",
+      "name": "Update Rescheduled Call & Alarm",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pipedm.com/api/v1/leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PIPEDM_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cancelledLeadPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000018",
+      "name": "Move Cancelled Lead to Recovery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const upsertRes = $input.first()?.json || {};\nconst ctx = $('Validate & Normalize Booking').first()?.json || {};\nconst lead = upsertRes.lead || {};\nconst leadId = String(lead.id || '').trim();\n\nif (!leadId) {\n  throw new Error('PipeDM lead upsert did not return a lead.id');\n}\n\nconst stageLabel = lead.stage || ctx.suggestedStage || 'booked';\nconst actionTag = ctx.eventType === 'BOOKING_CANCELLED'\n  ? 'Cal.com Cancelled -> Recovery'\n  : ctx.eventType === 'BOOKING_RESCHEDULED'\n    ? 'Cal.com Rescheduled'\n    : 'Cal.com Call Booked';\n\nconst aiContext = [\n  `Lifecycle Event: ${ctx.eventType}`,\n  `Prospect: ${lead.name || ctx.name} (first name: ${ctx.firstName || 'there'})`,\n  ctx.company ? `Company: ${ctx.company}` : '',\n  `Social Platform: ${lead.platform || ctx.platform}`,\n  ctx.dealValue ? `Estimated Deal Value: $${ctx.dealValue}` : '',\n  `Event: ${ctx.eventTitle} at ${ctx.shortStart}`,\n  ctx.attendeeNotes ? `Booking Form Notes: ${ctx.attendeeNotes}` : '',\n  ctx.rescheduleReason ? `Reschedule Reason: ${ctx.rescheduleReason}` : '',\n  ctx.cancellationReason ? `Cancellation Reason: ${ctx.cancellationReason}` : ''\n].filter(Boolean).join('\\n');\n\nreturn [\n  {\n    json: {\n      leadId,\n      leadName: lead.name || ctx.name,\n      firstName: ctx.firstName || 'there',\n      platform: lead.platform || ctx.platform,\n      company: ctx.company || '',\n      dealValue: Number(ctx.dealValue || lead.dealValue || 0),\n      stage: stageLabel,\n      actionTag,\n      eventType: ctx.eventType,\n      eventTitle: ctx.eventTitle,\n      shortStart: ctx.shortStart,\n      baseNoteText: ctx.baseNoteText,\n      trackableUrl: ctx.trackableUrl || '',\n      trackableLabel: ctx.trackableLabel || 'Booking Link',\n      fallbackDraft: ctx.fallbackDraft,\n      draftReason: ctx.draftReason,\n      suggestedStage: ctx.suggestedStage,\n      suggestedFollowUpPreset: ctx.suggestedFollowUpPreset,\n      aiContext\n    }\n  }\n];\n"
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000019",
+      "name": "Unify Staged Lead Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an appointment-setting strategist preparing a concise pre-call brief and a short human DM draft for a closer to approve and send manually.\n\nRules:\n- Keep `briefSummary` to 1-2 crisp sentences focusing on buyer intent and meeting preparation.\n- Keep `discoveryQuestion` to 1 sharp opening question tailored to the prospect's notes or booking context.\n- Keep `dmDraftText` to 1-2 short natural sentences (under 40 words) suitable for {{ $json.platform }}. Zero hype, zero corporate jargon, zero em-dashes. Do NOT include any URLs (a tracked Smart Link will be appended downstream if present).\n- Set `urgency` to \"high\" if dealValue >= 2000 or eventType is BOOKING_CANCELLED, otherwise \"standard\".\n\nBooking Context:\n{{ $json.aiContext }}",
+        "hasOutputParser": true
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000032",
+      "name": "AI Pre-Call Lead Brief",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1860,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000033",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJsonExample",
+        "jsonExample": "{\n  \"briefSummary\": \"Maya Lin from Studio North booked a Discovery Call and mentioned high Instagram DM volume with no follow-up system. Confirm current team seat count early.\",\n  \"discoveryQuestion\": \"Roughly how many warm DMs slip through the cracks each week right now?\",\n  \"dmDraftText\": \"Hey Maya, got your Discovery Call locked in for Thursday at 14:00 UTC. Looking forward to mapping out your DM workflow then\",\n  \"urgency\": \"high\"\n}"
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000034",
+      "name": "Pre-Call Brief Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        2040,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json?.output || $input.first()?.json || {};\nconst ctx = $('Unify Staged Lead Context').first()?.json || {};\n\nconst clean = (s) => String(s || '').replace(/\\u2014/g, ', ').replace(/\\s+/g, ' ').trim();\nconst briefSummary = clean(raw.briefSummary) || `${ctx.actionTag}: ${ctx.leadName} (${ctx.eventTitle} at ${ctx.shortStart}).`;\nconst discoveryQuestion = clean(raw.discoveryQuestion) || 'What is the biggest bottleneck in your current workflow right now?';\nconst aiDraftBase = clean(raw.dmDraftText);\nconst draftTemplate = aiDraftBase && aiDraftBase.length >= 16\n  ? `${aiDraftBase.replace(/[.!?]+$/, '')}{link_clause}`\n  : ctx.fallbackDraft;\nconst urgency = (raw.urgency === 'high' || Number(ctx.dealValue || 0) >= 2000 || ctx.eventType === 'BOOKING_CANCELLED')\n  ? 'high'\n  : 'standard';\n\nconst combinedNoteText = [\n  ctx.baseNoteText,\n  `AI Pre-Call Brief: ${briefSummary}`,\n  `Opener Question: ${discoveryQuestion}`\n].filter(Boolean).join(' | ').slice(0, 950);\n\nreturn [\n  {\n    json: {\n      ...ctx,\n      briefSummary,\n      discoveryQuestion,\n      draftTemplate,\n      urgency,\n      noteText: combinedNoteText\n    }\n  }\n];\n"
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000035",
+      "name": "Merge AI Brief & Notes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://pipedm.com/api/v1/leads/{{ encodeURIComponent($json.leadId) }}/notes",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PIPEDM_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.noteText }) }}",
         "options": {
           "timeout": 15000
         }
       },
       "id": "c2b8e1d2-2002-4b02-8d02-000000000006",
-      "name": "Append Booking Note",
+      "name": "Append Pre-Call Brief Note",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1230,
-        440
+        2580,
+        620
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-trackable-url",
+              "leftValue": "={{ $('Merge AI Brief & Notes').item.json.trackableUrl }}",
+              "rightValue": "https://",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000020",
+      "name": "Has Prep or Rebook URL?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pipedm.com/api/v1/links",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PIPEDM_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targetUrl: $('Merge AI Brief & Notes').item.json.trackableUrl, label: $('Merge AI Brief & Notes').item.json.trackableLabel, leadId: $('Merge AI Brief & Notes').item.json.leadId }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000021",
+      "name": "Mint Bot-Filtered Smart Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3060,
+        480
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const linkRes = $input.first()?.json || {};\nconst ctx = $('Merge AI Brief & Notes').first()?.json || {};\nconst shortUrl = String(linkRes.link?.shortUrl || '').trim();\n\nconst linkClause = shortUrl\n  ? (ctx.eventType === 'BOOKING_CANCELLED' ? ` here: ${shortUrl}` : `. Details here: ${shortUrl}`)\n  : (ctx.eventType === 'BOOKING_CANCELLED' ? '?' : '.');\n\nconst draftText = String(ctx.draftTemplate || '').replace('{link_clause}', linkClause).slice(0, 480);\n\nreturn [\n  {\n    json: {\n      leadId: ctx.leadId,\n      leadName: ctx.leadName,\n      platform: ctx.platform,\n      stage: ctx.stage,\n      dealValue: ctx.dealValue,\n      actionTag: ctx.actionTag,\n      eventTitle: ctx.eventTitle,\n      shortStart: ctx.shortStart,\n      urgency: ctx.urgency,\n      briefSummary: ctx.briefSummary,\n      discoveryQuestion: ctx.discoveryQuestion,\n      draftText,\n      draftReason: ctx.draftReason,\n      suggestedStage: ctx.suggestedStage,\n      suggestedFollowUpPreset: ctx.suggestedFollowUpPreset,\n      smartLinkUrl: shortUrl || undefined\n    }\n  }\n];\n"
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000022",
+      "name": "Attach Smart Link to Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Merge AI Brief & Notes').first()?.json || {};\nconst fallbackEnding = ctx.eventType === 'BOOKING_CANCELLED' ? '?' : '.';\nconst draftText = String(ctx.draftTemplate || '').replace('{link_clause}', fallbackEnding).slice(0, 480);\n\nreturn [\n  {\n    json: {\n      leadId: ctx.leadId,\n      leadName: ctx.leadName,\n      platform: ctx.platform,\n      stage: ctx.stage,\n      dealValue: ctx.dealValue,\n      actionTag: ctx.actionTag,\n      eventTitle: ctx.eventTitle,\n      shortStart: ctx.shortStart,\n      urgency: ctx.urgency,\n      briefSummary: ctx.briefSummary,\n      discoveryQuestion: ctx.discoveryQuestion,\n      draftText,\n      draftReason: ctx.draftReason,\n      suggestedStage: ctx.suggestedStage,\n      suggestedFollowUpPreset: ctx.suggestedFollowUpPreset,\n      smartLinkUrl: undefined\n    }\n  }\n];\n"
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000023",
+      "name": "Prepare Standard Draft Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3180,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pipedm.com/api/v1/drafts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PIPEDM_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ leadId: $json.leadId, text: $json.draftText, reason: $json.draftReason, suggestedStage: $json.suggestedStage, suggestedFollowUpPreset: $json.suggestedFollowUpPreset, smartLinkUrl: $json.smartLinkUrl, notify: $json.urgency === 'high' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000024",
+      "name": "Queue Human-Approved DM Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3560,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ `*[${$('Merge AI Brief & Notes').item.json.actionTag}]* ${$('Merge AI Brief & Notes').item.json.leadName} (${String($('Merge AI Brief & Notes').item.json.platform).toUpperCase()} | stage: ${$('Merge AI Brief & Notes').item.json.stage})\\n*Slot:* ${$('Merge AI Brief & Notes').item.json.eventTitle} (${$('Merge AI Brief & Notes').item.json.shortStart})\\n*AI Pre-Call Brief:* ${$('Merge AI Brief & Notes').item.json.briefSummary}\\n*Suggested Opener:* ${$('Merge AI Brief & Notes').item.json.discoveryQuestion}\\n*Queued DM Draft:* \"${$json.draft?.text || $('Merge AI Brief & Notes').item.json.draftTemplate.replace('{link_clause}', '.')}\"\\nReview & tap Send manually (zero auto-DMs): https://pipedm.com/app#agents` }}",
+        "otherOptions": {}
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000026",
+      "name": "Notify Setter in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        620
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000027",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        2580,
+        1010
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $input.first()?.json || {};\nconst workflowName = err.workflow?.name || 'Cal.com to PipeDM AI Pre-Call Pipeline';\nconst failedNode = err.execution?.lastNodeExecuted || 'unknown node';\nconst rawMessage = String(err.execution?.error?.message || 'Unexpected execution error');\nconst safeMessage = rawMessage.replace(/pdm_live_[a-f0-9]+/gi, '[REDACTED]').slice(0, 240);\nconst executionId = err.execution?.id || 'n/a';\n\nconst text = `*[n8n Error]* ${workflowName} failed on \"${failedNode}\" (exec ${executionId}): ${safeMessage}`;\n\nreturn [{ json: { text } }];\n"
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000028",
+      "name": "Format Failure Diagnostic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        1010
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "c2b8e1d2-2002-4b02-8d02-000000000030",
+      "name": "Alert Ops in Slack on Error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3060,
+        1010
+      ],
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
-    "Cal.com Booking Trigger": {
+    "Cal.com Lifecycle Trigger": {
       "main": [
         [
           {
-            "node": "Normalize Booking to PipeDM Lead",
+            "node": "Validate & Normalize Booking",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize Booking to PipeDM Lead": {
+    "Validate & Normalize Booking": {
       "main": [
         [
           {
-            "node": "Upsert Lead as Booked",
+            "node": "Is Valid Booking Payload?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Upsert Lead as Booked": {
+    "Is Valid Booking Payload?": {
       "main": [
         [
           {
-            "node": "Has Booking Context Note?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Has Booking Context Note?": {
-      "main": [
-        [
-          {
-            "node": "Append Booking Note",
+            "node": "Route by Booking Event",
             "type": "main",
             "index": 0
           }
         ],
         []
+      ]
+    },
+    "Route by Booking Event": {
+      "main": [
+        [
+          {
+            "node": "Upsert Lead as Call Booked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Rescheduled Call & Alarm",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Move Cancelled Lead to Recovery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Lead as Call Booked": {
+      "main": [
+        [
+          {
+            "node": "Unify Staged Lead Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Rescheduled Call & Alarm": {
+      "main": [
+        [
+          {
+            "node": "Unify Staged Lead Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move Cancelled Lead to Recovery": {
+      "main": [
+        [
+          {
+            "node": "Unify Staged Lead Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unify Staged Lead Context": {
+      "main": [
+        [
+          {
+            "node": "AI Pre-Call Lead Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Pre-Call Lead Brief",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-Call Brief Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Pre-Call Lead Brief",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Pre-Call Lead Brief": {
+      "main": [
+        [
+          {
+            "node": "Merge AI Brief & Notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge AI Brief & Notes": {
+      "main": [
+        [
+          {
+            "node": "Append Pre-Call Brief Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Pre-Call Brief Note": {
+      "main": [
+        [
+          {
+            "node": "Has Prep or Rebook URL?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Prep or Rebook URL?": {
+      "main": [
+        [
+          {
+            "node": "Mint Bot-Filtered Smart Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Standard Draft Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mint Bot-Filtered Smart Link": {
+      "main": [
+        [
+          {
+            "node": "Attach Smart Link to Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Smart Link to Draft": {
+      "main": [
+        [
+          {
+            "node": "Queue Human-Approved DM Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Standard Draft Payload": {
+      "main": [
+        [
+          {
+            "node": "Queue Human-Approved DM Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Human-Approved DM Draft": {
+      "main": [
+        [
+          {
+            "node": "Notify Setter in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Failure Diagnostic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Failure Diagnostic": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops in Slack on Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
@@ -210,7 +905,7 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false,
-    "instanceId": "pipedm-mcp-template-v1-1-3"
+    "instanceId": "pipedm-mcp-template-v1-1-5"
   },
   "tags": [
     {
@@ -218,6 +913,12 @@
     },
     {
       "name": "Cal.com"
+    },
+    {
+      "name": "AI"
+    },
+    {
+      "name": "Slack"
     },
     {
       "name": "Sales Pipeline"
