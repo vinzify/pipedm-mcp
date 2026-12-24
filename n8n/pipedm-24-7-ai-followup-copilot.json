@@ -1,20 +1,132 @@
 {
-  "name": "PipeDM 24/7 AI Follow-Up Copilot (Daily Briefing to Mobile Draft Queue)",
+  "name": "24/7 AI Social DM Triage & Human-Approved Reply Engine (PipeDM, OpenAI, Sheets & Slack)",
   "nodes": [
     {
       "parameters": {
-        "content": "## PipeDM 24/7 AI Follow-Up Copilot\n\nRuns every morning at 8:00 AM (even when your PC is off).\n\n### Setup (60 seconds)\n1. Create a scoped `pdm_live_...` Agent API key at https://pipedm.com/app#agents with `leads:read` and `drafts:write`.\n2. Set `PIPEDM_API_KEY` in n8n Environment Variables (or replace the Authorization header in both HTTP Request nodes with an n8n HTTP Header Auth credential).\n3. Optional: insert an OpenAI or Anthropic node before **Queue Human-Approved Draft** to replace the template builder with your own prompt.\n\n**Ban-Safe Guarantee:** This workflow ONLY queues drafts in PipeDM and triggers your Slack/Discord/Telegram mobile review ping. It never auto-sends social DMs.",
-        "height": 340,
-        "width": 440,
-        "color": 5
+        "content": "## 24/7 AI Social DM Triage & Human-Approved Reply Engine\n\n@[youtube](_ZQBt116mk8)\n\n### How it works\nRuns daily at 8:00 AM (or via an inbound webhook) even while your computer is off. It pulls overdue follow-ups and 72-hour hot Smart Link clicks from PipeDM across Instagram, LinkedIn, Sales Navigator, WhatsApp Web, X, Messenger, and TikTok, filters out opted-out or recently drafted contacts using Google Sheets, enriches each lead's full note dossier, and uses **OpenAI + Structured Output Parser** to classify buyer intent into four paths: **Hot** (mint a bot-filtered Smart Link, draft a closer DM, queue in PipeDM, send an urgent Slack ping), **Warm** (draft a soft check-in DM), **Nurture** (reschedule to next Monday and log context), or **Skip** (record a guard note without spending copywriter tokens). Every outcome logs back to Google Sheets and finishes with one consolidated Slack morning digest.\n\n### Setup\n1. Create an **HTTP Header Auth** credential in n8n (`Name`: `X-API-Key`, `Value`: your scoped `pdm_live_...` key from https://pipedm.com/app#agents with `leads:read`, `leads:write`, `notes:write`, `links:write`, `drafts:write`) and attach it to all PipeDM HTTP Request nodes.\n2. Connect **OpenAI**, **Google Sheets**, and **Slack** credentials.\n3. Replace `REPLACE_WITH_GOOGLE_SHEET_ID` (sheet tab `Opt-Out & Audit Log`) and `REPLACE_WITH_SLACK_CHANNEL_ID`.\n\n### Customization\nEdit **Workspace & Brand Voice Config** once to tune your tone, booking URL, high-value deal threshold, daily cap, and 48-hour cooldown.",
+        "height": 580,
+        "width": 780,
+        "color": 1
       },
-      "id": "b1a9f0c1-1001-4a01-9c01-000000000001",
-      "name": "Setup Guide",
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000001",
+      "name": "Overview & Video Walkthrough",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        180,
-        80
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Architecture, Prerequisites & Ban-Safe Policy\n\n### Ban-Safe Human-in-the-Loop Policy\nPipeDM never sends automated social DMs, never scrapes profiles, and never uses social cookies. All AI copywriter branches push drafts to `POST /api/v1/drafts`, and PipeDM enforces `403 HUMAN_APPROVAL_REQUIRED` server-side on agent keys. Your closer reviews every draft in https://pipedm.com/app#agents (or the browser sidebar) and taps **Send** manually.\n\n### Google Sheet Tab (`Opt-Out & Audit Log`)\nCreate a Google Sheet with one tab named `Opt-Out & Audit Log` and these header columns in Row 1:\n`Date | Lead ID | Lead Name | Platform | Deal Value | Tier | Intent Score | Action Taken | Status | Reason | Draft Text | Smart Link | Review URL`\n\nTo permanently block a prospect from future AI drafts, set `Status` to `opt_out` or `do_not_contact` on any row for that Lead ID.\n\n### Optional Webhook Trigger\nSend a `POST` request to `/webhook/pipedm-triage-trigger` from Cal.com, Typeform, or a Slack slash command to run on-demand triage outside the 8:00 AM schedule.",
+        "height": 580,
+        "width": 660,
+        "color": 2
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000002",
+      "name": "Architecture & Ban-Safe Policy",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 1 — Triggers, Brand Voice Config & Closed-Loop Opt-Out Guard\nStarts on the 8:00 AM schedule or an inbound webhook, loads editable campaign settings, fetches the PipeDM briefing and Google Sheets opt-out log in parallel, removes pending/opted-out/cooldown contacts, scores urgency, and caps daily volume.",
+        "height": 640,
+        "width": 1520,
+        "color": 5
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000003",
+      "name": "Stage 1 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 2 — Per-Lead Loop, Full Dossier & Structured AI Intent Classifier\nIterates one eligible lead at a time for clean API pacing, pulls full private note and Smart Link history (`GET /api/v1/leads/{id}`), classifies buyer intent with OpenAI (`temperature: 0.1`) + strict JSON schema, applies hard opt-out guardrails, and routes into 4 active tiers.",
+        "height": 640,
+        "width": 1560,
+        "color": 6
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000004",
+      "name": "Stage 2 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 3 — Multi-Branch Execution (Hot · Warm · Nurture · Skip)\n- **Hot:** Mints a bot-filtered `pipedm.com/r/...` Smart Link when configured, writes a high-intent closer DM with OpenAI, queues it in PipeDM, and pings Slack immediately.\n- **Warm:** Writes a low-pressure value-add check-in DM in your brand voice and queues it in PipeDM.\n- **Nurture:** Defers the follow-up alarm (`PATCH /api/v1/leads/{id}`) to `next_monday` and logs a context note — zero premature spam.\n- **Skip:** Logs why the lead was held back without calling the copywriter LLM.",
+        "height": 1500,
+        "width": 2180,
+        "color": 4
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000005",
+      "name": "Stage 3 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3200,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 4A — Unified Audit Log (Google Sheets) & Loop Return\nNormalizes outcomes from all 4 branches into one consistent audit row, appends to `Opt-Out & Audit Log` (closing the 48h dedup loop), and returns cleanly to the Loop node.",
+        "height": 420,
+        "width": 940,
+        "color": 2
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000006",
+      "name": "Stage 4A Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5440,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 4B — Consolidated Morning Slack Digest (Fires Once When Loop Finishes)\nTriggered by the Loop node's **Done** output after every eligible lead finishes processing. Summarizes Hot/Warm/Nurture/Skip counts, pipeline value, and queued drafts in one Slack message.",
+        "height": 380,
+        "width": 940,
+        "color": 2
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000007",
+      "name": "Stage 4B Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Stage 5 — Production Error Handling & Secret Redaction\nCatches any workflow failure, scrubs `pdm_live_*`, `sk-*`, and Bearer tokens from error strings, and posts a concise diagnostic alert to Slack.",
+        "height": 340,
+        "width": 940,
+        "color": 3
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000008",
+      "name": "Stage 5 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5440,
+        1160
       ]
     },
     {
@@ -29,26 +141,95 @@
           ]
         }
       },
-      "id": "b1a9f0c1-1001-4a01-9c01-000000000002",
-      "name": "Daily 8am Trigger",
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000010",
+      "name": "Daily 8am Schedule",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        240,
-        480
+        80,
+        780
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pipedm-triage-trigger",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000011",
+      "name": "Inbound Triage Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "pipedm-triage-trigger-v2",
+      "position": [
+        80,
+        1020
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-brand-voice",
+              "name": "brandVoice",
+              "value": "Direct, warm, zero-hype peer tone. Max 2 short sentences (under 42 words). Zero em-dashes, zero corporate fluff.",
+              "type": "string"
+            },
+            {
+              "id": "cfg-offer-url",
+              "name": "bookingOrOfferUrl",
+              "value": "https://cal.com/your-handle/intro",
+              "type": "string"
+            },
+            {
+              "id": "cfg-offer-label",
+              "name": "offerLinkLabel",
+              "value": "Intro Call Link",
+              "type": "string"
+            },
+            {
+              "id": "cfg-high-value",
+              "name": "highValueThreshold",
+              "value": 2000,
+              "type": "number"
+            },
+            {
+              "id": "cfg-max-leads",
+              "name": "maxLeadsPerRun",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "cfg-cooldown-hrs",
+              "name": "cooldownHours",
+              "value": 48,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000012",
+      "name": "Workspace & Brand Voice Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        340,
+        900
       ]
     },
     {
       "parameters": {
         "method": "GET",
         "url": "https://pipedm.com/api/v1/briefing",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.PIPEDM_API_KEY }}"
-            },
             {
               "name": "Accept",
               "value": "application/json"
@@ -59,26 +240,66 @@
           "timeout": 15000
         }
       },
-      "id": "b1a9f0c1-1001-4a01-9c01-000000000003",
-      "name": "Fetch PipeDM Briefing",
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000013",
+      "name": "Fetch PipeDM Daily Briefing",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        480,
-        480
+        600,
+        780
       ]
     },
     {
       "parameters": {
-        "jsCode": "const briefing = $input.first()?.json || {};\nconst pendingIds = new Set((briefing.pendingDrafts || []).map((d) => d.leadId));\nconst byId = new Map();\n\nfor (const hot of briefing.hotClickLeads || []) {\n  if (!hot.id || pendingIds.has(hot.id)) continue;\n  byId.set(hot.id, {\n    leadId: hot.id,\n    name: hot.name || 'there',\n    platform: hot.platform || 'instagram',\n    stage: hot.stage || 'pitched',\n    dealValue: Number(hot.dealValue || 0),\n    triggerType: 'hot_click',\n    clickCount: Number(hot.clickCount || 1),\n    lastLinkLabel: hot.lastLinkLabel || 'link',\n    hoursOverdue: 0,\n    latestNote: ''\n  });\n}\n\nfor (const due of briefing.overdueLeads || []) {\n  if (!due.id || pendingIds.has(due.id)) continue;\n  const existing = byId.get(due.id);\n  if (existing) {\n    existing.hoursOverdue = Number(due.hoursOverdue || 1);\n    existing.latestNote = due.latestNote || existing.latestNote;\n  } else {\n    byId.set(due.id, {\n      leadId: due.id,\n      name: due.name || 'there',\n      platform: due.platform || 'instagram',\n      stage: due.stage || 'followup',\n      dealValue: Number(due.dealValue || 0),\n      triggerType: 'overdue',\n      clickCount: 0,\n      lastLinkLabel: '',\n      hoursOverdue: Number(due.hoursOverdue || 1),\n      latestNote: due.latestNote || ''\n    });\n  }\n}\n\nconst prioritized = Array.from(byId.values())\n  .sort((a, b) => {\n    if (a.triggerType !== b.triggerType) {\n      return a.triggerType === 'hot_click' ? -1 : 1;\n    }\n    return (b.dealValue || 0) - (a.dealValue || 0);\n  })\n  .slice(0, 5);\n\nreturn prioritized.map((lead) => ({ json: lead }));\n"
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Opt-Out & Audit Log",
+          "mode": "name"
+        },
+        "options": {}
       },
-      "id": "b1a9f0c1-1001-4a01-9c01-000000000004",
-      "name": "Filter Hot-Click & Overdue Leads",
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000014",
+      "name": "Read Opt-Out & Audit Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        600,
+        1020
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000015",
+      "name": "Merge Briefing & Opt-Out Guard",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        860,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Workspace & Brand Voice Config').first()?.json || {};\nconst briefing = $('Fetch PipeDM Daily Briefing').first()?.json || {};\nconst sheetItems = $('Read Opt-Out & Audit Sheet').all().map((i) => i.json || {});\n\nconst highValueThreshold = Math.max(100, Number(cfg.highValueThreshold || 2000));\nconst maxLeadsPerRun = Math.max(1, Math.min(15, Number(cfg.maxLeadsPerRun || 8)));\nconst cooldownHours = Math.max(1, Number(cfg.cooldownHours || 48));\nconst cooldownMs = cooldownHours * 3600 * 1000;\nconst now = Date.now();\n\nconst optOutStatuses = new Set(['opt_out', 'opt-out', 'do_not_contact', 'dnc', 'unsubscribed', 'skip_forever']);\nconst optOutLeadIds = new Set();\nconst recentDraftLeadIds = new Set();\n\nfor (const row of sheetItems) {\n  const id = String(row['Lead ID'] || row.leadId || '').trim().toLowerCase();\n  if (!id) continue;\n  const status = String(row.Status || row.status || '').trim().toLowerCase();\n  const action = String(row['Action Taken'] || row.actionTaken || '').trim().toLowerCase();\n  if (optOutStatuses.has(status)) {\n    optOutLeadIds.add(id);\n  }\n  const loggedMs = Date.parse(String(row.Date || row.date || ''));\n  if (action === 'draft_queued' && Number.isFinite(loggedMs) && now - loggedMs < cooldownMs) {\n    recentDraftLeadIds.add(id);\n  }\n}\n\nconst pendingIds = new Set(\n  (briefing.pendingDrafts || []).map((d) => String(d.leadId || '').trim().toLowerCase()).filter(Boolean)\n);\n\nconst candidates = new Map();\nconst registerLead = (lead, triggerType) => {\n  const leadId = String(lead.id || '').trim();\n  if (!leadId) return;\n  const existing = candidates.get(leadId);\n  if (existing) {\n    if (triggerType === 'hot_click') {\n      existing.triggerType = 'hot_click';\n      existing.clickCount = Math.max(existing.clickCount, Number(lead.clickCount || 1));\n      existing.lastLinkLabel = lead.lastLinkLabel || existing.lastLinkLabel;\n    }\n    if (triggerType === 'overdue') {\n      existing.hoursOverdue = Math.max(existing.hoursOverdue, Number(lead.hoursOverdue || 1));\n      existing.latestNote = lead.latestNote || existing.latestNote;\n    }\n    return;\n  }\n  candidates.set(leadId, {\n    leadId,\n    name: String(lead.name || 'Prospect').trim(),\n    platform: String(lead.platform || 'instagram').trim().toLowerCase(),\n    stage: String(lead.stage || 'followup').trim().toLowerCase(),\n    dealValue: Number(lead.dealValue || 0),\n    triggerType,\n    clickCount: Number(lead.clickCount || 0),\n    lastLinkLabel: String(lead.lastLinkLabel || '').trim(),\n    hoursOverdue: Number(lead.hoursOverdue || 0),\n    latestNote: String(lead.latestNote || '').trim()\n  });\n};\n\nfor (const hot of briefing.hotClickLeads || []) registerLead(hot, 'hot_click');\nfor (const due of briefing.overdueLeads || []) registerLead(due, 'overdue');\nfor (const today of briefing.dueTodayLeads || []) registerLead(today, 'due_today');\n\nlet blockedOptOutCount = 0;\nlet blockedCooldownCount = 0;\nlet blockedPendingCount = 0;\n\nconst eligible = [];\nfor (const lead of candidates.values()) {\n  const key = lead.leadId.toLowerCase();\n  if (optOutLeadIds.has(key)) {\n    blockedOptOutCount += 1;\n    continue;\n  }\n  if (pendingIds.has(key)) {\n    blockedPendingCount += 1;\n    continue;\n  }\n  if (recentDraftLeadIds.has(key) && lead.triggerType !== 'hot_click') {\n    blockedCooldownCount += 1;\n    continue;\n  }\n  const clickScore = lead.triggerType === 'hot_click' ? 100 + lead.clickCount * 15 : 0;\n  const overdueScore = lead.triggerType === 'overdue' ? 40 + Math.min(40, Math.round(lead.hoursOverdue / 2)) : 15;\n  const valueScore = Math.min(80, Math.round(lead.dealValue / 100));\n  eligible.push({\n    ...lead,\n    urgencyScore: clickScore + overdueScore + valueScore\n  });\n}\n\neligible.sort((a, b) => b.urgencyScore - a.urgencyScore);\nconst selected = eligible.slice(0, maxLeadsPerRun);\n\nconst metrics = briefing.metrics || {};\nconst runMeta = {\n  workspaceName: String(briefing.workspace?.name || 'PipeDM Workspace'),\n  activePipelineValue: Number(metrics.activePipelineValue || 0),\n  totalActiveLeads: Number(metrics.totalActiveLeads || 0),\n  blockedOptOutCount,\n  blockedCooldownCount,\n  blockedPendingCount,\n  highValueThreshold,\n  brandVoice: String(cfg.brandVoice || ''),\n  bookingOrOfferUrl: String(cfg.bookingOrOfferUrl || '').trim(),\n  offerLinkLabel: String(cfg.offerLinkLabel || 'Offer Link').trim()\n};\n\nif (!selected.length) {\n  return [{ json: { hasEligibleLeads: false, ...runMeta } }];\n}\n\nreturn selected.map((lead) => ({\n  json: {\n    hasEligibleLeads: true,\n    ...lead,\n    ...runMeta\n  }\n}));\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000016",
+      "name": "Deduplicate, Apply Opt-Out Guard & Score",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        720,
-        480
+        1100,
+        900
       ]
     },
     {
@@ -91,12 +312,13 @@
           },
           "conditions": [
             {
-              "id": "cond-lead-id",
-              "leftValue": "={{ $json.leadId }}",
-              "rightValue": "",
+              "id": "cond-eligible",
+              "leftValue": "={{ $json.hasEligibleLeads }}",
+              "rightValue": true,
               "operator": {
-                "type": "string",
-                "operation": "notEmpty"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -104,113 +326,1376 @@
         },
         "options": {}
       },
-      "id": "b1a9f0c1-1001-4a01-9c01-000000000005",
-      "name": "Has Actionable Lead?",
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000017",
+      "name": "Has Eligible Leads?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        960,
-        480
+        1320,
+        900
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000018",
+      "name": "No Actionable Leads (Clean Exit)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        1100
       ]
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\nreturn items.map(({ json }) => {\n  const firstName = String(json.name || 'there').trim().split(/\\s+/)[0] || 'there';\n  let text = '';\n  let reason = '';\n  let suggestedStage = '';\n\n  if (json.triggerType === 'hot_click') {\n    const asset = json.lastLinkLabel || 'the details';\n    text = `Hey ${firstName}, wanted to see if any questions came up after checking ${asset}. Happy to walk through it on a quick 10-min call this week if helpful.`;\n    reason = `Hot Smart Link click (${json.clickCount}x on ${asset})`;\n    suggestedStage = json.stage === 'new' ? 'pitched' : '';\n  } else {\n    const ctx = json.latestNote ? ` Re: ${String(json.latestNote).slice(0, 70)}.` : '';\n    text = `Hey ${firstName}, circling back so this stays easy on your radar. Still makes sense to revisit this week, or should we park it for next month?`;\n    reason = `Follow-up overdue by ${json.hoursOverdue || 1}h.${ctx}`;\n    suggestedStage = json.stage === 'pitched' ? 'followup' : '';\n  }\n\n  return {\n    json: {\n      leadId: json.leadId,\n      text,\n      reason,\n      suggestedStage,\n      suggestedFollowUpPreset: '+2d',\n      notify: true\n    }\n  };\n});\n"
+        "batchSize": 1,
+        "options": {}
       },
-      "id": "b1a9f0c1-1001-4a01-9c01-000000000006",
-      "name": "Build Follow-Up Draft",
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000019",
+      "name": "Loop Over Eligible Leads",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1640,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://pipedm.com/api/v1/leads/{{ encodeURIComponent($json.leadId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000020",
+      "name": "Fetch Full Lead Dossier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1900,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Loop Over Eligible Leads').last()?.json || {};\nconst dossier = $input.first()?.json || {};\nconst lead = dossier.lead && dossier.lead.id === base.leadId ? dossier.lead : (dossier.lead || {});\n\nconst notes = Array.isArray(lead.notes) ? lead.notes.slice(0, 5).map((n) => String(n.text || '').trim()).filter(Boolean) : [];\nconst links = Array.isArray(dossier.smartLinks) ? dossier.smartLinks.slice(0, 4) : [];\nconst pastDrafts = Array.isArray(dossier.drafts) ? dossier.drafts.slice(0, 3) : [];\n\nconst name = String(lead.name || base.name || 'Prospect').trim();\nconst firstName = name.split(/\\s+/)[0] || 'there';\nconst company = String(lead.company || '').trim();\nconst platform = String(lead.platform || base.platform || 'instagram').trim().toLowerCase();\nconst stage = String(lead.stage || base.stage || 'followup').trim().toLowerCase();\nconst dealValue = Number(lead.dealValue ?? base.dealValue ?? 0);\nconst clickCount = Number(base.clickCount || lead.clickCount || 0);\nconst lastLinkLabel = String(base.lastLinkLabel || lead.lastLinkLabel || '').trim();\nconst hoursOverdue = Number(base.hoursOverdue || 0);\nconst triggerType = String(base.triggerType || 'overdue');\n\nconst notesBlob = [base.latestNote, ...notes].filter(Boolean).join(' | ');\n\nconst dossierSummary = [\n  `Lead: ${name} (first name: ${firstName})`,\n  company ? `Company: ${company}` : '',\n  `Platform: ${platform}`,\n  `Current Stage: ${stage}`,\n  dealValue > 0 ? `Deal Value: $${dealValue}` : 'Deal Value: Unspecified',\n  triggerType === 'hot_click'\n    ? `Trigger Signal: Clicked \"${lastLinkLabel || 'tracked link'}\" ${clickCount}x in last 72h (NEVER mention click tracking explicitly)`\n    : triggerType === 'overdue'\n      ? `Trigger Signal: Follow-up alarm overdue by ${hoursOverdue}h`\n      : 'Trigger Signal: Follow-up scheduled due within 24h',\n  notes.length ? `Recent Private Notes: ${notes.join(' | ').slice(0, 520)}` : 'Recent Private Notes: None',\n  links.length ? `Tracked Links: ${links.map((l) => `${l.label} (${l.clickCount} clicks)`).join(', ')}` : 'Tracked Links: None',\n  pastDrafts.length ? `Recent Draft History: ${pastDrafts.map((d) => `${d.status}: ${(d.reason || '').slice(0, 50)}`).join(' ; ')}` : ''\n].filter(Boolean).join('\\n');\n\nreturn [\n  {\n    json: {\n      leadId: base.leadId || lead.id,\n      name,\n      firstName,\n      company,\n      platform,\n      stage,\n      dealValue,\n      triggerType,\n      clickCount,\n      lastLinkLabel,\n      hoursOverdue,\n      urgencyScore: Number(base.urgencyScore || 0),\n      notesBlob,\n      dossierSummary,\n      workspaceName: base.workspaceName || 'PipeDM Workspace',\n      activePipelineValue: Number(base.activePipelineValue || 0),\n      blockedOptOutCount: Number(base.blockedOptOutCount || 0),\n      blockedCooldownCount: Number(base.blockedCooldownCount || 0),\n      blockedPendingCount: Number(base.blockedPendingCount || 0),\n      highValueThreshold: Number(base.highValueThreshold || 2000),\n      brandVoice: String(base.brandVoice || ''),\n      bookingOrOfferUrl: String(base.bookingOrOfferUrl || '').trim(),\n      offerLinkLabel: String(base.offerLinkLabel || 'Intro Call Link').trim()\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000021",
+      "name": "Enrich Lead Dossier & Context",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        460
+        2140,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior B2B revenue-ops triage analyst classifying one social DM prospect into an exact execution tier.\n\nClassify into ONE of these four tiers:\n- \"hot\": High buying intent right now (recent Smart Link click, pitched/booked stage, deal value >= ${{ $json.highValueThreshold }}, or positive buying signals in notes).\n- \"warm\": Active conversation needing a light, helpful human check-in.\n- \"nurture\": Early, busy, or low-urgency prospect where waiting until next week protects trust and avoids spamming.\n- \"skip\": Prospect asked to stop/pause, indicated not interested, wrong fit, or already closed/resolved in notes.\n\nRules:\n- Output strict JSON matching the schema.\n- Set `shouldMintSmartLink` to true ONLY for `hot` leads who would benefit from a booking/scope link.\n- Choose `suggestedFollowUpPreset` strictly from: \"+3h\", \"tomorrow_9am\", \"+2d\", \"+3d\", \"next_monday\".\n\nProspect Dossier:\n{{ $json.dossierSummary }}",
+        "hasOutputParser": true
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000022",
+      "name": "Classify Lead Intent & Fit",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        2380,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000023",
+      "name": "OpenAI Classifier Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2300,
+        1110
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJsonExample",
+        "jsonExample": "{\n  \"tier\": \"hot\",\n  \"intentScore\": 88,\n  \"fitReason\": \"Clicked proposal link 2x in 48h on a $3,200 Instagram deal with warm discovery notes.\",\n  \"recommendedAngle\": \"Check if any scope questions came up without mentioning tracking and offer a quick 10-minute call.\",\n  \"suggestedStage\": \"pitched\",\n  \"suggestedFollowUpPreset\": \"+2d\",\n  \"shouldMintSmartLink\": true\n}"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000024",
+      "name": "Lead Intent JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        2500,
+        1110
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Enrich Lead Dossier & Context').last()?.json || {};\nconst raw = $input.first()?.json?.output || $input.first()?.json || {};\n\nconst validTiers = new Set(['hot', 'warm', 'nurture', 'skip']);\nconst validPresets = new Set(['+3h', 'tomorrow_9am', '+2d', '+3d', 'next_monday']);\nconst validStages = new Set(['new', 'replied', 'pitched', 'booked', 'followup', '']);\n\nconst negativeSignalPattern = /\\b(not interested|stop messaging|unsubscribe|remove me|do not contact|wrong person|no thanks|opt out)\\b/i;\nconst hasHardNegativeNote = negativeSignalPattern.test(String(ctx.notesBlob || ''));\n\nlet tier = validTiers.has(String(raw.tier || '').toLowerCase()) ? String(raw.tier).toLowerCase() : 'warm';\nif (hasHardNegativeNote) {\n  tier = 'skip';\n} else if (tier !== 'skip' && (ctx.triggerType === 'hot_click' || Number(ctx.dealValue || 0) >= Number(ctx.highValueThreshold || 2000))) {\n  tier = 'hot';\n}\n\nconst rawScore = Number(raw.intentScore);\nconst intentScore = Number.isFinite(rawScore)\n  ? Math.max(0, Math.min(100, Math.round(rawScore)))\n  : (tier === 'hot' ? 85 : tier === 'warm' ? 62 : tier === 'nurture' ? 38 : 10);\n\nconst fitReason = String(\n  hasHardNegativeNote\n    ? 'Hard negative/opt-out phrase detected in lead notes; held back automatically.'\n    : (raw.fitReason || `${tier.toUpperCase()} priority based on ${ctx.triggerType} signal.`)\n).replace(/\\u2014/g, ', ').trim().slice(0, 220);\n\nconst recommendedAngle = String(raw.recommendedAngle || 'Send a short, low-pressure human check-in.').replace(/\\u2014/g, ', ').trim().slice(0, 260);\nconst suggestedStage = validStages.has(String(raw.suggestedStage || '')) ? String(raw.suggestedStage || '') : '';\nconst suggestedFollowUpPreset = validPresets.has(String(raw.suggestedFollowUpPreset || ''))\n  ? String(raw.suggestedFollowUpPreset)\n  : (tier === 'nurture' ? 'next_monday' : '+2d');\n\nconst url = String(ctx.bookingOrOfferUrl || '').trim();\nconst hasConfiguredOfferUrl = /^https:\\/\\//i.test(url) && !url.includes('your-handle');\nconst canMintLink = tier === 'hot' && Boolean(raw.shouldMintSmartLink) && hasConfiguredOfferUrl;\n\nreturn [\n  {\n    json: {\n      ...ctx,\n      tier,\n      intentScore,\n      fitReason,\n      recommendedAngle,\n      suggestedStage,\n      suggestedFollowUpPreset,\n      canMintLink\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000025",
+      "name": "Apply Classification Guardrails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2680,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tier-hot",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tier-warm",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tier-nurture",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "nurture",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Nurture"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "tier-skip",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "skip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Skip"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000026",
+      "name": "Route by Lead Intent Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2920,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-mint-link",
+              "leftValue": "={{ $json.canMintLink }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000027",
+      "name": "Should Mint Offer Smart Link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3280,
+        520
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://pipedm.com/api/v1/drafts",
+        "url": "https://pipedm.com/api/v1/links",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.PIPEDM_API_KEY }}"
-            },
-            {
-              "name": "Content-Type",
+              "name": "Accept",
               "value": "application/json"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ leadId: $json.leadId, text: $json.text, reason: $json.reason, suggestedStage: $json.suggestedStage || undefined, suggestedFollowUpPreset: $json.suggestedFollowUpPreset, notify: $json.notify }) }}",
+        "jsonBody": "={{ JSON.stringify({ targetUrl: $json.bookingOrOfferUrl, label: $json.offerLinkLabel, leadId: $json.leadId }) }}",
         "options": {
           "timeout": 15000
         }
       },
-      "id": "b1a9f0c1-1001-4a01-9c01-000000000007",
-      "name": "Queue Human-Approved Draft",
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000028",
+      "name": "Mint Bot-Filtered Smart Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        3520,
+        410
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Apply Classification Guardrails').last()?.json || {};\nconst linkRes = $input.first()?.json || {};\nconst shortUrl = (linkRes.link?.leadId === ctx.leadId || !linkRes.link?.leadId)\n  ? String(linkRes.link?.shortUrl || '').trim()\n  : '';\n\nreturn [{ json: { ...ctx, smartLinkUrl: shortUrl } }];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000029",
+      "name": "Attach Smart Link to Hot Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        410
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "no-link-val",
+              "name": "smartLinkUrl",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000030",
+      "name": "Prepare Hot Context (No Link)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3640,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first()?.json || {};\nreturn [{ json: { ...item, smartLinkUrl: String(item.smartLinkUrl || '').trim() } }];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000031",
+      "name": "Prepare Hot Copywriter Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3980,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are writing a high-intent social DM follow-up draft for a human closer to review and send manually on {{ $json.platform }}.\n\nBrand Voice:\n{{ $json.brandVoice }}\n\nRules:\n- Maximum 2 short natural sentences (under 42 words).\n- Zero em-dashes, zero salesy fluff, never mention link click tracking.\n- If a Smart Link is provided below, weave it in naturally as an easy next step.\n- End with a low-friction yes/no or quick-slot question.\n\nTactical Angle: {{ $json.recommendedAngle }}\nSmart Link: {{ $json.smartLinkUrl || 'None' }}\n\nProspect Dossier:\n{{ $json.dossierSummary }}",
+        "hasOutputParser": true
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000032",
+      "name": "Draft Hot Closer DM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        4200,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.45
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000033",
+      "name": "OpenAI Hot Copywriter",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        4120,
+        710
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJsonExample",
+        "jsonExample": "{\n  \"draftText\": \"Hey Maya, wanted to see if any questions came up on the scope we discussed. Happy to walk through it in 10 mins here: https://pipedm.com/r/abc1234\",\n  \"reason\": \"Hot $3,200 Instagram lead (intent 88/100) ready for call close\"\n}"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000034",
+      "name": "Hot Draft JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        4320,
+        710
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Prepare Hot Copywriter Prompt').last()?.json || {};\nconst raw = $input.first()?.json?.output || $input.first()?.json || {};\n\nlet draftText = String(raw.draftText || '').replace(/\\u2014/g, ', ').replace(/\\s+/g, ' ').trim();\nif (!draftText || draftText.length < 12) {\n  const linkBit = ctx.smartLinkUrl ? ` Grab any quick slot here: ${ctx.smartLinkUrl}` : ' Open to a quick 10-min chat this week?';\n  draftText = `Hey ${ctx.firstName || 'there'}, wanted to check if any questions came up on the details we talked through.${linkBit}`;\n}\ndraftText = draftText.slice(0, 480);\n\nconst reason = String(raw.reason || ctx.fitReason || 'High-intent hot lead').replace(/\\u2014/g, ', ').trim().slice(0, 220);\n\nreturn [\n  {\n    json: {\n      ...ctx,\n      draftText,\n      reason,\n      notify: true\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000035",
+      "name": "Validate Hot Draft Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4460,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pipedm.com/api/v1/drafts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ leadId: $json.leadId, text: $json.draftText, reason: $json.reason, suggestedStage: $json.suggestedStage || undefined, suggestedFollowUpPreset: $json.suggestedFollowUpPreset, smartLinkUrl: $json.smartLinkUrl || undefined, notify: true }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000036",
+      "name": "Queue Hot Draft in PipeDM",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
-        460
+        4680,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ `*[HOT DM DRAFT · Score ${$('Validate Hot Draft Payload').last().json.intentScore}/100]* ${$('Validate Hot Draft Payload').last().json.name} (${String($('Validate Hot Draft Payload').last().json.platform).toUpperCase()} · $${Number($('Validate Hot Draft Payload').last().json.dealValue || 0).toLocaleString('en-US')})\\n*Why:* ${$('Validate Hot Draft Payload').last().json.reason}\\n*Queued Draft:* \"${$('Validate Hot Draft Payload').last().json.draftText}\"${$('Validate Hot Draft Payload').last().json.smartLinkUrl ? `\\n*Tracked Link:* ${$('Validate Hot Draft Payload').last().json.smartLinkUrl}` : ''}\\nReview & tap Send manually (zero auto-DMs): https://pipedm.com/app#agents` }}",
+        "otherOptions": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000037",
+      "name": "Send Urgent Hot-Lead Slack Ping",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        4900,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Validate Hot Draft Payload').last()?.json || {};\nreturn [\n  {\n    json: {\n      Date: new Date().toISOString(),\n      'Lead ID': ctx.leadId,\n      'Lead Name': ctx.name,\n      Platform: ctx.platform,\n      'Deal Value': Number(ctx.dealValue || 0),\n      Tier: 'hot',\n      'Intent Score': Number(ctx.intentScore || 0),\n      'Action Taken': 'draft_queued',\n      Status: 'pending_human_approval',\n      Reason: ctx.reason,\n      'Draft Text': ctx.draftText,\n      'Smart Link': ctx.smartLinkUrl || '',\n      'Review URL': 'https://pipedm.com/app#agents'\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000038",
+      "name": "Build Hot Audit Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5120,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are writing a warm, low-pressure social DM check-in draft for a human closer to review and send manually on {{ $json.platform }}.\n\nBrand Voice:\n{{ $json.brandVoice }}\n\nRules:\n- Maximum 2 short natural sentences (under 40 words).\n- Zero hype, zero em-dashes, no links.\n- End with an easy, no-pressure question so replying feels effortless.\n\nTactical Angle: {{ $json.recommendedAngle }}\n\nProspect Dossier:\n{{ $json.dossierSummary }}",
+        "hasOutputParser": true
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000039",
+      "name": "Draft Warm Check-In DM",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        3660,
+        940
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000040",
+      "name": "OpenAI Warm Copywriter",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3580,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJsonExample",
+        "jsonExample": "{\n  \"draftText\": \"Hey Alex, circling back so this stays easy on your radar. Worth revisiting this week or better next month?\",\n  \"reason\": \"Warm overdue LinkedIn thread needing light check-in\"\n}"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000041",
+      "name": "Warm Draft JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        3780,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Apply Classification Guardrails').last()?.json || {};\nconst raw = $input.first()?.json?.output || $input.first()?.json || {};\n\nlet draftText = String(raw.draftText || '').replace(/\\u2014/g, ', ').replace(/\\s+/g, ' ').trim();\nif (!draftText || draftText.length < 12) {\n  draftText = `Hey ${ctx.firstName || 'there'}, circling back so this stays easy on your radar. Worth revisiting this week or better later this month?`;\n}\ndraftText = draftText.slice(0, 480);\n\nconst reason = String(raw.reason || ctx.fitReason || 'Warm follow-up check-in').replace(/\\u2014/g, ', ').trim().slice(0, 220);\n\nreturn [\n  {\n    json: {\n      ...ctx,\n      draftText,\n      reason,\n      notify: false\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000042",
+      "name": "Validate Warm Draft Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4120,
+        940
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pipedm.com/api/v1/drafts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ leadId: $json.leadId, text: $json.draftText, reason: $json.reason, suggestedStage: $json.suggestedStage || undefined, suggestedFollowUpPreset: $json.suggestedFollowUpPreset, notify: false }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000043",
+      "name": "Queue Warm Draft in PipeDM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4620,
+        940
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Validate Warm Draft Payload').last()?.json || {};\nreturn [\n  {\n    json: {\n      Date: new Date().toISOString(),\n      'Lead ID': ctx.leadId,\n      'Lead Name': ctx.name,\n      Platform: ctx.platform,\n      'Deal Value': Number(ctx.dealValue || 0),\n      Tier: 'warm',\n      'Intent Score': Number(ctx.intentScore || 0),\n      'Action Taken': 'draft_queued',\n      Status: 'pending_human_approval',\n      Reason: ctx.reason,\n      'Draft Text': ctx.draftText,\n      'Smart Link': '',\n      'Review URL': 'https://pipedm.com/app#agents'\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000044",
+      "name": "Build Warm Audit Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5120,
+        940
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://pipedm.com/api/v1/leads/{{ encodeURIComponent($json.leadId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ stage: $json.stage || 'followup', followUpPreset: 'next_monday', note: `[AI Triage: Nurture] Deferred to Next Monday (${$json.fitReason})` }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000045",
+      "name": "Reschedule Nurture Follow-Up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        3880,
+        1340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Apply Classification Guardrails').last()?.json || {};\nreturn [\n  {\n    json: {\n      Date: new Date().toISOString(),\n      'Lead ID': ctx.leadId,\n      'Lead Name': ctx.name,\n      Platform: ctx.platform,\n      'Deal Value': Number(ctx.dealValue || 0),\n      Tier: 'nurture',\n      'Intent Score': Number(ctx.intentScore || 0),\n      'Action Taken': 'nurture_rescheduled',\n      Status: 'deferred_next_monday',\n      Reason: ctx.fitReason,\n      'Draft Text': '',\n      'Smart Link': '',\n      'Review URL': 'https://pipedm.com/app'\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000046",
+      "name": "Build Nurture Audit Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5120,
+        1340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://pipedm.com/api/v1/leads/{{ encodeURIComponent($json.leadId) }}/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `[AI Triage: Skipped] No DM queued (${$json.fitReason})` }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000047",
+      "name": "Log Skip Guard Note in PipeDM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        4120,
+        1560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Apply Classification Guardrails').last()?.json || {};\nreturn [\n  {\n    json: {\n      Date: new Date().toISOString(),\n      'Lead ID': ctx.leadId,\n      'Lead Name': ctx.name,\n      Platform: ctx.platform,\n      'Deal Value': Number(ctx.dealValue || 0),\n      Tier: 'skip',\n      'Intent Score': Number(ctx.intentScore || 0),\n      'Action Taken': 'skipped_guard',\n      Status: 'skipped',\n      Reason: ctx.fitReason,\n      'Draft Text': '',\n      'Smart Link': '',\n      'Review URL': 'https://pipedm.com/app'\n    }\n  }\n];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000048",
+      "name": "Build Skip Audit Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5120,
+        1560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $input.first()?.json || {};\nreturn [{ json: row }];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000049",
+      "name": "Standardize Audit Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5520,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Opt-Out & Audit Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.Date }}",
+            "Lead ID": "={{ $json['Lead ID'] }}",
+            "Lead Name": "={{ $json['Lead Name'] }}",
+            "Platform": "={{ $json.Platform }}",
+            "Deal Value": "={{ $json['Deal Value'] }}",
+            "Tier": "={{ $json.Tier }}",
+            "Intent Score": "={{ $json['Intent Score'] }}",
+            "Action Taken": "={{ $json['Action Taken'] }}",
+            "Status": "={{ $json.Status }}",
+            "Reason": "={{ $json.Reason }}",
+            "Draft Text": "={{ $json['Draft Text'] }}",
+            "Smart Link": "={{ $json['Smart Link'] }}",
+            "Review URL": "={{ $json['Review URL'] }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000050",
+      "name": "Log Outcome to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        5800,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $input.first()?.json || {};\nconst clean = $('Standardize Audit Row').last()?.json || incoming;\nreturn [{ json: incoming['Lead ID'] ? incoming : clean }];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000051",
+      "name": "Preserve Loop Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6080,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((i) => i.json || {}).filter((r) => r['Lead ID']);\nconst meta = $('Deduplicate, Apply Opt-Out Guard & Score').first()?.json || {};\n\nconst counts = { hot: 0, warm: 0, nurture: 0, skip: 0 };\nfor (const r of rows) {\n  const t = String(r.Tier || '').toLowerCase();\n  if (t in counts) counts[t] += 1;\n}\n\nconst queuedDrafts = rows.filter((r) => r['Action Taken'] === 'draft_queued');\nconst draftLines = queuedDrafts.map((d, i) => {\n  const val = Number(d['Deal Value'] || 0).toLocaleString('en-US');\n  const linkBit = d['Smart Link'] ? ` · Link: ${d['Smart Link']}` : '';\n  return `${i + 1}. *[${String(d.Tier).toUpperCase()} ${d['Intent Score']}/100]* ${d['Lead Name']} (${String(d.Platform).toUpperCase()}, $${val}): \"${d['Draft Text']}\"${linkBit}`;\n});\n\nconst ws = meta.workspaceName || 'PipeDM Workspace';\nconst activeVal = Number(meta.activePipelineValue || 0).toLocaleString('en-US');\nconst guardSummary = `Guardrails blocked ${Number(meta.blockedOptOutCount || 0)} opt-out, ${Number(meta.blockedCooldownCount || 0)} cooldown, ${Number(meta.blockedPendingCount || 0)} pending`;\n\nconst digestText = [\n  `*${ws} · Morning AI DM Triage Digest*`,\n  `Processed *${rows.length}* leads (*${counts.hot}* Hot · *${counts.warm}* Warm · *${counts.nurture}* Nurture · *${counts.skip}* Skip) | Active pipeline: *$${activeVal}*`,\n  guardSummary,\n  '',\n  ...(draftLines.length ? draftLines : ['No new DM drafts queued today — all leads were deferred or skipped safely.']),\n  '',\n  'Review & tap Send manually (403 send-guard active, zero auto-DMs): https://pipedm.com/app#agents'\n].join('\\n');\n\nreturn [{ json: { digestText, totalProcessed: rows.length, queuedCount: queuedDrafts.length } }];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000052",
+      "name": "Build Consolidated Morning Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.digestText }}",
+        "otherOptions": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000053",
+      "name": "Post Morning Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2140,
+        340
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000054",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        5520,
+        1340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $input.first()?.json || {};\nconst wfName = err.workflow?.name || '24/7 AI Social DM Triage Engine';\nconst failedNode = err.execution?.lastNodeExecuted || 'unknown node';\nconst execId = err.execution?.id || 'n/a';\nconst safeMsg = String(err.execution?.error?.message || 'Unexpected workflow error')\n  .replace(/pdm_live_[a-f0-9]+/gi, '[REDACTED_PIPEDM_KEY]')\n  .replace(/sk-[a-zA-Z0-9_-]{12,}/g, '[REDACTED_OPENAI_KEY]')\n  .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')\n  .slice(0, 260);\n\nreturn [{\n  json: {\n    errorText: `*[n8n Ops Error]* ${wfName} failed on \"${failedNode}\" (exec ${execId}): ${safeMsg}`\n  }\n}];\n"
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000055",
+      "name": "Redact Secrets & Format Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5800,
+        1340
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ $json.errorText }}",
+        "otherOptions": {}
+      },
+      "id": "b1a9f0c1-2622-4a01-9c01-000000000056",
+      "name": "Alert Ops Channel in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        6080,
+        1340
       ]
     }
   ],
   "connections": {
-    "Daily 8am Trigger": {
+    "Daily 8am Schedule": {
       "main": [
         [
           {
-            "node": "Fetch PipeDM Briefing",
+            "node": "Workspace & Brand Voice Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch PipeDM Briefing": {
+    "Inbound Triage Webhook": {
       "main": [
         [
           {
-            "node": "Filter Hot-Click & Overdue Leads",
+            "node": "Workspace & Brand Voice Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Hot-Click & Overdue Leads": {
+    "Workspace & Brand Voice Config": {
       "main": [
         [
           {
-            "node": "Has Actionable Lead?",
+            "node": "Fetch PipeDM Daily Briefing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Opt-Out & Audit Sheet",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Has Actionable Lead?": {
+    "Fetch PipeDM Daily Briefing": {
       "main": [
         [
           {
-            "node": "Build Follow-Up Draft",
+            "node": "Merge Briefing & Opt-Out Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Opt-Out & Audit Sheet": {
+      "main": [
+        [
+          {
+            "node": "Merge Briefing & Opt-Out Guard",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Briefing & Opt-Out Guard": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate, Apply Opt-Out Guard & Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate, Apply Opt-Out Guard & Score": {
+      "main": [
+        [
+          {
+            "node": "Has Eligible Leads?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Eligible Leads?": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Eligible Leads",
             "type": "main",
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "No Actionable Leads (Clean Exit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Build Follow-Up Draft": {
+    "Loop Over Eligible Leads": {
       "main": [
         [
           {
-            "node": "Queue Human-Approved Draft",
+            "node": "Build Consolidated Morning Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Full Lead Dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Full Lead Dossier": {
+      "main": [
+        [
+          {
+            "node": "Enrich Lead Dossier & Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Lead Dossier & Context": {
+      "main": [
+        [
+          {
+            "node": "Classify Lead Intent & Fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Classifier Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Lead Intent & Fit",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Intent JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify Lead Intent & Fit",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Lead Intent & Fit": {
+      "main": [
+        [
+          {
+            "node": "Apply Classification Guardrails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Classification Guardrails": {
+      "main": [
+        [
+          {
+            "node": "Route by Lead Intent Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Lead Intent Tier": {
+      "main": [
+        [
+          {
+            "node": "Should Mint Offer Smart Link?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Draft Warm Check-In DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reschedule Nurture Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skip Guard Note in PipeDM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Mint Offer Smart Link?": {
+      "main": [
+        [
+          {
+            "node": "Mint Bot-Filtered Smart Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Hot Context (No Link)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mint Bot-Filtered Smart Link": {
+      "main": [
+        [
+          {
+            "node": "Attach Smart Link to Hot Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Smart Link to Hot Context": {
+      "main": [
+        [
+          {
+            "node": "Prepare Hot Copywriter Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Hot Context (No Link)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Hot Copywriter Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Hot Copywriter Prompt": {
+      "main": [
+        [
+          {
+            "node": "Draft Hot Closer DM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Hot Copywriter": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft Hot Closer DM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot Draft JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Draft Hot Closer DM",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Hot Closer DM": {
+      "main": [
+        [
+          {
+            "node": "Validate Hot Draft Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Hot Draft Payload": {
+      "main": [
+        [
+          {
+            "node": "Queue Hot Draft in PipeDM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Hot Draft in PipeDM": {
+      "main": [
+        [
+          {
+            "node": "Send Urgent Hot-Lead Slack Ping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Urgent Hot-Lead Slack Ping": {
+      "main": [
+        [
+          {
+            "node": "Build Hot Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Hot Audit Row": {
+      "main": [
+        [
+          {
+            "node": "Standardize Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Warm Copywriter": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft Warm Check-In DM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Warm Draft JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Draft Warm Check-In DM",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Warm Check-In DM": {
+      "main": [
+        [
+          {
+            "node": "Validate Warm Draft Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Warm Draft Payload": {
+      "main": [
+        [
+          {
+            "node": "Queue Warm Draft in PipeDM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Warm Draft in PipeDM": {
+      "main": [
+        [
+          {
+            "node": "Build Warm Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Warm Audit Row": {
+      "main": [
+        [
+          {
+            "node": "Standardize Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reschedule Nurture Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "Build Nurture Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Nurture Audit Row": {
+      "main": [
+        [
+          {
+            "node": "Standardize Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Skip Guard Note in PipeDM": {
+      "main": [
+        [
+          {
+            "node": "Build Skip Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Skip Audit Row": {
+      "main": [
+        [
+          {
+            "node": "Standardize Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Standardize Audit Row": {
+      "main": [
+        [
+          {
+            "node": "Log Outcome to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Outcome to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Preserve Loop Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preserve Loop Outcome": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Eligible Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Consolidated Morning Digest": {
+      "main": [
+        [
+          {
+            "node": "Post Morning Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Redact Secrets & Format Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redact Secrets & Format Error": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops Channel in Slack",
             "type": "main",
             "index": 0
           }
@@ -227,17 +1712,23 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false,
-    "instanceId": "pipedm-mcp-template-v1-1-3"
+    "instanceId": "pipedm-mcp-template-v1-2-0"
   },
   "tags": [
     {
-      "name": "PipeDM"
+      "name": "AI"
+    },
+    {
+      "name": "Sales"
     },
     {
       "name": "Social DM CRM"
     },
     {
-      "name": "Human-in-the-Loop AI"
+      "name": "Human-in-the-Loop"
+    },
+    {
+      "name": "Lead Routing"
     }
   ]
 }
