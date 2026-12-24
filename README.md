@@ -3,6 +3,7 @@
 [![PipeDM Remote MCP score on Glama](https://glama.ai/mcp/servers/vinzify/pipedm-mcp/badges/score.svg)](https://glama.ai/mcp/servers/vinzify/pipedm-mcp)
 [![PipeDM Hosted Connector score on Glama](https://glama.ai/mcp/connectors/com.pipedm/pipe-dm-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.pipedm/pipe-dm-mcp)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-vinzify-pipedm-mcp-51908a93/badge.svg)](https://www.tensorblock.co/mcp/servers/github-vinzify-pipedm-mcp-51908a93)
+[![PipeDM - Ban-Safe Social DM CRM & 24/7 AI Draft Queue MCP on mcprush](https://mcprush.com/badge/pipedm-ban-safe-social-dm-crm-24-7-ai-draft-q-mcp/score.svg)](https://mcprush.com/to/pipedm-ban-safe-social-dm-crm-24-7-ai-draft-q-mcp?ref=badge)
 
 <a href="https://pipedm.com/agents?utm_source=github&utm_medium=docs&utm_campaign=mcp_blitz&utm_content=readme_hero">
   <img src="./assets/pipedm-mcp-hero.png" alt="PipeDM Remote MCP — 24/7 Social DM CRM for AI Agents" width="100%" />
@@ -263,8 +264,8 @@ Generate least-privilege keys at [`https://pipedm.com/app#agents`](https://piped
 
 Two production n8n workflow templates are bundled in `./n8n/`:
 
-1. [`n8n/pipedm-24-7-ai-followup-copilot.json`](./n8n/pipedm-24-7-ai-followup-copilot.json) - Runs daily at 8:00 AM, fetches `GET https://pipedm.com/api/v1/briefing`, filters overdue and hot-click leads without an existing pending draft, builds personalized follow-up copy, and posts to `POST https://pipedm.com/api/v1/drafts` (triggering PipeDM's Slack/Discord/Telegram mobile ping).
-2. [`n8n/calcom-to-pipedm-auto-stage.json`](./n8n/calcom-to-pipedm-auto-stage.json) - Listens to Cal.com `BOOKING_CREATED` events, upserts the prospect directly into stage `booked` via `POST https://pipedm.com/api/v1/leads`, and appends meeting context via `POST https://pipedm.com/api/v1/leads/{leadId}/notes`.
+1. [`n8n/pipedm-24-7-ai-followup-copilot.json`](./n8n/pipedm-24-7-ai-followup-copilot.json) - Dual-trigger (daily 8:00 AM schedule + inbound webhook) multi-branch agentic DM ops engine: reads `GET /api/v1/briefing` and a Google Sheets opt-out/48h cooldown guard in parallel, iterates per lead (`SplitInBatches`), pulls each lead's full dossier (`GET /api/v1/leads/{id}`), classifies buyer intent with **OpenAI + Structured Output Parser** into 4 active tiers (**Hot** mints a bot-filtered Smart Link + drafts a closer DM + queues in PipeDM + pings Slack; **Warm** drafts a soft check-in; **Nurture** defers to `next_monday` via `PATCH /api/v1/leads/{id}`; **Skip** logs a guard note without spending draft tokens), appends every outcome back to Google Sheets, posts one consolidated morning Slack digest, and includes a secret-redacting Error Trigger. Uses native n8n `httpHeaderAuth` (`X-API-Key`).
+2. [`n8n/calcom-to-pipedm-auto-stage.json`](./n8n/calcom-to-pipedm-auto-stage.json) - Handles the full Cal.com booking lifecycle (`BOOKING_CREATED`, `BOOKING_RESCHEDULED`, `BOOKING_CANCELLED`), stages leads into `booked` (`-2h` prep alarm) or `followup` cancellation recovery via `POST /api/v1/leads`, generates a structured **AI Pre-Call Lead Brief** + custom confirmation/recovery DM draft via OpenAI, logs the brief via `/api/v1/leads/{leadId}/notes`, mints bot-filtered Smart Links via `/api/v1/links`, queues human-approved DM drafts via `/api/v1/drafts`, and sends native Slack setter & error alerts.
 
 ---
 
